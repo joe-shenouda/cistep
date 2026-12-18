@@ -2,7 +2,9 @@
 
 # cistep
 
-**Interactive local step-debugger, per-step container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.**
+**Kill `git commit -m "fix ci #14"` forever.**
+
+An interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for **GitHub Actions**. Pause on a failing step, drop into a shell or tweak the command live, replay **only that step in ~2 seconds** from the previous step's warm snapshot, and write the verified fix cleanly back into `.github/workflows/*.yml` without touching your comments.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml)
