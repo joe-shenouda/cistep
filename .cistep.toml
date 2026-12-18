@@ -1,0 +1,13 @@
+# cistep configuration (all keys optional; these are the defaults)
+[runtime]
+engine = "auto"               # "auto" | "docker" | "podman" | "local"
+default_image = "ubuntu:24.04"
+secrets_file = ".cistep.secrets"
+step_timeout_seconds = 300
+snapshot_prefix = "cistep-snap"
+use_cache = true
+
+[images]
+ubuntu-latest = "ubuntu:24.04"
+ubuntu-24.04 = "ubuntu:24.04"
+ubuntu-22.04 = "ubuntu:22.04"

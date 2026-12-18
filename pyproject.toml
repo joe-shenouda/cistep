@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cistep"
+version = "0.1.0"
+description = "Interactive local step-debugger, per-step container snapshot cache, and lossless YAML patcher for GitHub Actions."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Joe Shenouda"}]
+keywords = ["github-actions", "ci", "debugger", "docker", "podman", "yaml", "devops"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.scripts]
+cistep = "cistep.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
