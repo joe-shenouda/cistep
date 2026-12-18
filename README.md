@@ -121,7 +121,7 @@ On Python 3.11+ the standard-library `tomllib` is used; on Python 3.10 a small b
 
 `${{ env.NAME }}`, `${{ secrets.NAME }}`, `${{ matrix.NAME }}`, `${{ runner.os }}`, `${{ runner.temp }}`, `${{ runner.tool_cache }}` and `${{ github.repository }}`, `${{ github.ref_name }}`, `${{ github.sha }}`, `${{ github.event_name }}`, `${{ github.workspace }}` are resolved in step commands and `env:` values. Unknown expressions resolve to an empty string.
 
-Secrets are read from the file named by `secrets_file` (default `.cistep.secrets`, gitignored) in `KEY=value` lines. Values of 4+ characters are masked as `***` in the stdout/stderr the debugger prints. Never commit `.cistep.secrets`.
+Secrets are read from the file named by `secrets_file` (default `.cistep.secrets`, gitignored) in `KEY=value` lines. Values of 4+ characters are masked as `***` in the stdout/stderr the debugger prints and in the `--json` summary (command, stdout, stderr). Never commit `.cistep.secrets`.
 
 ```dotenv
 # .cistep.secrets  (gitignored)

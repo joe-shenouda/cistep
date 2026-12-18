@@ -240,7 +240,9 @@ class SnapshotRuntime:
                 argv = [os.environ.get("COMSPEC", "cmd.exe")]
             else:
                 argv = ["/bin/sh"]
-            return int(self.run_cmd(argv, cwd=str(self.config.workspace_root), check=False).returncode)
+            merged_env = os.environ.copy()
+            merged_env.update(env)
+            return int(self.run_cmd(argv, cwd=str(self.config.workspace_root), env=merged_env, check=False).returncode)
         args = [self.engine, "run", "-it", "--rm", "-w", "/github/workspace"]
         for k, v in sorted(env.items()):
             args.extend(["-e", f"{k}={v}"])

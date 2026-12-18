@@ -231,5 +231,48 @@ class TestCistep(unittest.TestCase):
         self.assertIn("Workflow not found", err.getvalue())
 
 
+    def test_patch_preserves_crlf_line_endings(self) -> None:
+        path = self.root / ".github" / "workflows" / "crlf.yml"
+        path.write_bytes(SAMPLE_WORKFLOW.replace("\n", "\r\n").encode("utf-8"))
+        wf = parse_workflow_text(path, path.read_text(encoding="utf-8"))
+        prop = build_patch_proposal(path, wf.jobs["build"].steps[1], 'echo "crlf fixed"')
+        self.assertNotIn("\n", prop.updated_content.replace("\r\n", ""))
+        apply_patch(prop)
+        data = path.read_bytes()
+        self.assertIn(b"# Keep this top comment intact!\r\n", data)
+        self.assertIn(b'echo "crlf fixed"\r\n', data)
+
+    def test_json_output_masks_secrets(self) -> None:
+        (self.root / ".cistep.secrets").write_text("API_KEY=supersecret99\n", encoding="utf-8")
+        wf_dir = self.root / ".github" / "workflows"
+        (wf_dir / "secret.yml").write_text(
+            "name: Secret WF\njobs:\n  s:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Echo secret\n        run: echo token=${{ secrets.API_KEY }}\n",
+            encoding="utf-8",
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.main(["run", "secret.yml", "--root", str(self.root), "--engine", "local", "--non-interactive", "--json"])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue()
+        self.assertNotIn("supersecret99", out)
+        self.assertIn("token=***", out)
+
+    def test_local_interactive_shell_receives_job_env(self) -> None:
+        seen: dict[str, object] = {}
+
+        def fake_run(cmd, **kwargs):
+            seen["cmd"] = cmd
+            seen["env"] = kwargs.get("env")
+            return subprocess.CompletedProcess(cmd, 0)
+
+        cfg = CistepConfig(workspace_root=self.root, engine="local")
+        rt = SnapshotRuntime(cfg, engine="local", run_cmd=fake_run)
+        rc = rt.open_interactive_shell("local:x", {"APP_ENV": "test"})
+        self.assertEqual(rc, 0)
+        env = seen["env"]
+        self.assertIsInstance(env, dict)
+        self.assertEqual(env.get("APP_ENV"), "test")  # type: ignore[union-attr]
+
+
 if __name__ == "__main__":
     unittest.main()

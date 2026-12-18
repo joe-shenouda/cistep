@@ -10,6 +10,7 @@ from pathlib import Path
 from cistep import __version__
 from cistep.config import load_config
 from cistep.debugger import StepDebugger
+from cistep.expressions import load_secrets_file, mask_secrets
 from cistep.runtime import RuntimeErrorCistep, SnapshotRuntime, detect_engine
 from cistep.workflow_parser import discover_workflows, parse_workflow_text
 
@@ -60,6 +61,13 @@ def _cmd_run(args: argparse.Namespace) -> int:
         interactive=not args.non_interactive and sys.stdin.isatty(),
     )
     if args.json:
+        secrets = load_secrets_file(root / cfg.secrets_file)
+        steps_payload = []
+        for res in summary.results:
+            entry = res.to_dict()
+            for field in ("command", "stdout", "stderr"):
+                entry[field] = mask_secrets(str(entry[field]), secrets)
+            steps_payload.append(entry)
         print(
             json.dumps(
                 {
@@ -67,7 +75,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
                     "job": summary.job_id,
                     "all_passed": summary.all_passed,
                     "patches_applied": summary.patches_applied,
-                    "steps": [r.to_dict() for r in summary.results],
+                    "steps": steps_payload,
                 },
                 indent=2,
             )

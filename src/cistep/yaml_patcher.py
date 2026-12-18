@@ -19,11 +19,13 @@ def format_run_block(new_run: str, *, key_indent: int, is_list_item: bool) -> li
 def build_patch_proposal(workflow_path: Path, step: StepSpec, new_run: str) -> PatchProposal:
     if step.run_span is None:
         raise ValueError(f"Step {step.index} ({step.name}) has no editable `run:` block.")
-    orig = workflow_path.read_text(encoding="utf-8")
+    raw = workflow_path.read_bytes()
+    eol = "\r\n" if b"\r\n" in raw else "\n"
+    orig = raw.decode("utf-8")
     lines = orig.splitlines()
     span = step.run_span
     rep = format_run_block(new_run, key_indent=span.key_indent, is_list_item=span.is_list_item)
-    updated = "\n".join(lines[: span.start_line - 1] + rep + lines[span.end_line :]) + ("\n" if orig.endswith("\n") else "")
+    updated = eol.join(lines[: span.start_line - 1] + rep + lines[span.end_line :]) + (eol if orig.endswith("\n") else "")
     diff = "".join(
         difflib.unified_diff(
             orig.splitlines(keepends=True),
@@ -37,6 +39,6 @@ def build_patch_proposal(workflow_path: Path, step: StepSpec, new_run: str) -> P
 
 def apply_patch(proposal: PatchProposal) -> Path:
     tmp = proposal.workflow_path.with_suffix(proposal.workflow_path.suffix + ".cistep.tmp")
-    tmp.write_text(proposal.updated_content, encoding="utf-8")
+    tmp.write_bytes(proposal.updated_content.encode("utf-8"))
     tmp.replace(proposal.workflow_path)
     return proposal.workflow_path
