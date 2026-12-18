@@ -1,8 +1,20 @@
+<div align="center">
+
 # cistep
 
-[![CI](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml)
+**Interactive local step-debugger, per-step container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.**
 
-> Interactive local step-debugger, per-step container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/cistep/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/cistep)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg)](#highlights)
+
+![cistep listing workflows, diagnosing the engine, running a job and patching a workflow](docs/assets/demo.gif)
+
+</div>
+
+---
 
 Stop debugging CI with `git commit -m "fix ci #14"`. **cistep** runs a GitHub Actions job step by step on your machine, commits a content-addressed container image after every passing step, and lets you replay only the failing step in about a second. When the fix works, cistep writes it back into `.github/workflows/*.yml` without touching a single comment or indentation.
 
@@ -42,6 +54,8 @@ git clone https://github.com/joe-shenouda/cistep.git
 cd cistep
 python3 -m pip install --no-deps -e .
 ```
+
+*(Once published to PyPI: `pipx install cistep` or `uvx cistep`.)*
 
 ## Quick start
 
@@ -143,12 +157,18 @@ API_KEY=your-token-here
 cistep/
 |-- pyproject.toml          # Zero third-party deps; entrypoint cistep = "cistep.cli:main"
 |-- .cistep.toml            # Runner image map, engine, timeout, cache settings
-|-- AGENTS.md / SECURITY.md / LICENSE / README.md
-|-- .github/workflows/ci.yml
+|-- AGENTS.md / SECURITY.md / CONTRIBUTING.md / CHANGELOG.md / LICENSE / README.md
+|-- docs/assets/demo.gif
+|-- .github/
+|   |-- workflows/{ci,release,dependabot-auto-merge,scorecard}.yml
+|   |-- dependabot.yml
+|   |-- CODEOWNERS
+|   |-- PULL_REQUEST_TEMPLATE.md
+|   |-- ISSUE_TEMPLATE/
 |-- src/cistep/
 |   |-- __init__.py  __main__.py  models.py  config.py  expressions.py
-|   `-- workflow_parser.py  yaml_patcher.py  runtime.py  debugger.py  cli.py
-`-- tests/test_cistep.py
+|   |-- workflow_parser.py  yaml_patcher.py  runtime.py  debugger.py  cli.py
+|-- tests/test_cistep.py
 ```
 
 ## Development
@@ -158,7 +178,7 @@ python3 -m pip install --no-deps -e .
 python3 -m unittest discover -s tests -v
 ```
 
-CI runs the same suite on Ubuntu and macOS across Python 3.10, 3.12 and 3.13, then self-checks with `cistep doctor && cistep list`. The suite exercises the local engine end to end and a fake Docker driver for snapshot commit and cache-hit logic.
+CI runs the same suite on Ubuntu and Windows across Python 3.10, 3.12 and 3.13 plus a zero-network gate over `src/cistep/`, then self-checks with `cistep doctor && cistep list` (macOS passed the initial matrix runs). The suite exercises the local engine end to end and a fake Docker driver for snapshot commit and cache-hit logic.
 
 ## Roadmap
 
@@ -166,6 +186,10 @@ CI runs the same suite on Ubuntu and macOS across Python 3.10, 3.12 and 3.13, th
 2. **v0.3.0 — Persistent `GITHUB_ENV` / `GITHUB_PATH` / `GITHUB_OUTPUT` bridging:** mount ephemeral runner files so outputs written by Step N propagate into Step N+1's snapshot environment and `${{ steps.<id>.outputs.* }}` expressions.
 3. **v0.4.0 — Local composite and JavaScript action execution:** run local composite actions (`uses: ./.github/actions/...`) and cache external GitHub Actions locally with Node 20/22 inside the runner image.
 4. **v0.5.0 — Filesystem diff inspector between snapshots:** add a `[f]iles` command inside the frozen debugger prompt running `docker diff` so you can inspect every file created or modified by any step.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, ground rules and the pull-request checklist. Release history lives in [CHANGELOG.md](CHANGELOG.md), and questions or ideas are welcome in [Discussions](https://github.com/joe-shenouda/cistep/discussions).
 
 ## License
 

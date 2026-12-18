@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-18
+
+### Added
+
+- Interactive local GitHub Actions step-debugger with line-aware workflow parser recording exact `run:` block spans.
+- Per-step container snapshot cache for Docker/Podman keyed by SHA-256(pre_snapshot, run_cmd, uses, working_directory, env), with cache hits and automatic fallback to a local POSIX shell.
+- Failure freeze loop: retry, live edit, interactive shell, unified diff, apply and continue.
+- Lossless YAML auto-patcher with unified diff preview and atomic file replacement (comments and indentation preserved byte for byte).
+- Expression resolution and secret masking; label-scoped cache cleanup.
+- CLI commands: `list`, `run`, `cache`, `clean`, `doctor` and `--version`.
+- Cross-platform CI (Ubuntu and Windows on Python 3.10, 3.12 and 3.13), zero-network gate and 15 unit/integration tests.
