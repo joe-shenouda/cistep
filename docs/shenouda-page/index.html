@@ -95,7 +95,8 @@ h3{font-family:var(--display);font-size:20px;line-height:1.25;margin:0 0 8px;col
 p{margin:0 0 14px;color:var(--body)}
 .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm)}
+.grid-2>*,.grid-3>*{min-width:0}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);overflow-wrap:anywhere}
 .card.soft{background:var(--soft)}
 .card p:last-child{margin-bottom:0}
 .icon{width:42px;height:42px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--teal-pale);color:var(--teal);font-size:20px;font-weight:800;margin-bottom:14px}
