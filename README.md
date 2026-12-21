@@ -36,6 +36,9 @@ Stop debugging CI with `git commit -m "fix ci #14"`. **cistep** runs a GitHub Ac
                 `-- PASS!      --> [a]pply unified diff directly into .github/workflows/ci.yml
 ```
 
+
+Project page: [www.shenouda.nl/cistep](https://www.shenouda.nl/cistep/).
+
 ## Highlights
 
 - **Zero third-party runtime dependencies.** Python 3.10+ standard library only; `dependencies = []`.
