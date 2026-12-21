@@ -29,7 +29,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/joe-shenouda/cistep"
+Homepage = "https://www.shenouda.nl/cistep/"
 Repository = "https://github.com/joe-shenouda/cistep"
 Issues = "https://github.com/joe-shenouda/cistep/issues"
 Changelog = "https://github.com/joe-shenouda/cistep/blob/main/CHANGELOG.md"

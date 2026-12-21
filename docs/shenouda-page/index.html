@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DYDFW7EL6L"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-DYDFW7EL6L');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<title>cistep — Local Step-Debugger &amp; Snapshot Cache for GitHub Actions</title>
+<meta name="description" content="cistep is an interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows. Replay only the failing step and write the verified fix back without losing comments.">
+<meta name="author" content="Joseph Shenouda">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://www.shenouda.nl/cistep/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Joseph Shenouda">
+<meta property="og:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for GitHub Actions">
+<meta property="og:description" content="Pause on a failing GitHub Actions step, retry or shell in from the previous step's warm snapshot, and patch your workflow YAML without touching comments.">
+<meta property="og:url" content="https://www.shenouda.nl/cistep/">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for GitHub Actions">
+<meta name="twitter:description" content="Interactive local step-debugger, per-step container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/home.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"cistep","alternateName":"cistep CLI","url":"https://www.shenouda.nl/cistep/","description":"Interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","inLanguage":"en","softwareVersion":"0.1.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":["https://github.com/joe-shenouda/cistep","https://pypi.org/project/cistep/"],"author":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"},"publisher":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"}}</script>
+<style>
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
+:root{
+  --navy:#07111f; --navy-2:#0c1a2b; --ink:#102033; --body:#46566b; --muted:#718095;
+  --line:#dfe6ed; --soft:#f5f8fa; --soft-2:#edf5f4; --white:#fff;
+  --teal:#0d8f7d; --teal-2:#28c7a9; --teal-pale:#e8f8f5;
+  --shadow:0 24px 70px rgba(7,17,31,.12); --shadow-sm:0 10px 32px rgba(7,17,31,.08);
+  --radius:22px; --radius-sm:14px;
+  --sans:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --display:'Manrope','DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--white);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+img,svg{max-width:100%}
+.hero-grid>*,.split>*{min-width:0}
+.nav{position:sticky;top:0;z-index:20;background:rgba(7,17,31,.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;letter-spacing:-.01em;font-family:var(--display)}
+.brand-mark{display:inline-flex;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--teal-2));align-items:center;justify-content:center;color:#04110f;font-weight:800;font-size:13px}
+.nav-links{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:14px}
+.nav-links a{color:#c8d6e4}
+.nav-links a:hover{color:#fff;text-decoration:none}
+.hero{background:radial-gradient(1100px 480px at 78% -8%,rgba(40,199,169,.25),transparent 62%),radial-gradient(800px 400px at 0% 100%,rgba(13,143,125,.22),transparent 60%),var(--navy);color:#fff;padding:76px 0 64px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-2);font-weight:700;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-size:13px;color:#d9e8f2;margin:0 8px 8px 0}
+h1{font-family:var(--display);font-size:clamp(38px,5.4vw,60px);line-height:1.04;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
+h1 span{color:var(--teal-2)}
+.lede{font-size:18px;color:#c4d4e2;max-width:58ch;margin:0 0 24px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;font-size:15px;border:1px solid transparent;transition:transform .12s ease,background .12s ease}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal-2));color:#04110f}
+.btn-ghost{border-color:rgba(255,255,255,.24);color:#fff;background:rgba(255,255,255,.04)}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.hero-note{font-size:13px;color:#8ea6ba;margin:0}
+.terminal{background:#050d18;border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.4);overflow:hidden;font-family:var(--mono);font-size:13px;line-height:1.7}
+.terminal-bar{display:flex;align-items:center;gap:6px;padding:11px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.08)}
+.dot{width:10px;height:10px;border-radius:50%;background:#3a4a5c}
+.dot:nth-child(1){background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.terminal-title{margin-left:8px;color:#8195a8;font-size:12px}
+.terminal-body{padding:16px 18px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#d7e5ef}
+.prompt{color:var(--teal-2)}
+.cmd{color:#fff}
+.block{color:#ff8b7f}
+.allow{color:#6ee7b7}
+.muted{color:#8195a8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:38px}
+.stat{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px 18px}
+.stat strong{display:block;font-family:var(--display);font-size:26px;line-height:1.1;color:#fff}
+.stat span{font-size:13px;color:#9fb4c7}
+main section{padding:70px 0;border-bottom:1px solid var(--line)}
+main section:last-of-type{border-bottom:0}
+.section-head{max-width:72ch;margin-bottom:30px}
+.kicker{color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:12px;margin-bottom:8px}
+h2{font-family:var(--display);font-size:clamp(28px,3.6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;color:var(--navy)}
+h3{font-family:var(--display);font-size:20px;line-height:1.25;margin:0 0 8px;color:var(--navy)}
+p{margin:0 0 14px;color:var(--body)}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm)}
+.card.soft{background:var(--soft)}
+.card p:last-child{margin-bottom:0}
+.icon{width:42px;height:42px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--teal-pale);color:var(--teal);font-size:20px;font-weight:800;margin-bottom:14px}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--teal-pale);color:#0a6b5e;font-size:11.5px;font-weight:700;letter-spacing:.02em;margin-bottom:10px}
+.codebox{background:var(--navy);color:#d7e5ef;border-radius:18px;padding:20px 22px;font-family:var(--mono);font-size:13.5px;line-height:1.75;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;box-shadow:var(--shadow)}
+.codebox .c{color:#7f96aa}.codebox .g{color:#6ee7b7}.codebox .y{color:#fcd34d}
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-family:var(--display);color:var(--navy);font-size:13px;letter-spacing:.01em}
+tr:last-child td{border-bottom:0}
+code{font-family:var(--mono);font-size:.92em;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#0b3b36}
+td code,th code{white-space:nowrap}
+.table-wrap{width:100%;overflow-x:auto;border-radius:16px}
+.demo{border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);width:100%;display:block;background:var(--navy)}
+.split{display:grid;grid-template-columns:1fr .95fr;gap:34px;align-items:center}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.checklist li{display:flex;gap:11px;align-items:flex-start;color:var(--body)}
+.checklist .tick{flex:0 0 22px;height:22px;border-radius:50%;background:var(--teal-pale);color:var(--teal);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:2px}
+.callout{background:linear-gradient(135deg,#07111f,#0c2630);color:#d7e5ef;border-radius:var(--radius);padding:30px;box-shadow:var(--shadow)}
+.callout h2{color:#fff;font-size:28px}
+.callout p{color:#b6cad9}
+.callout .btn-primary{margin-top:6px}
+.callout code{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#b8f5e9}
+footer{background:var(--navy);color:#9fb4c7;padding:34px 0;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{color:#cfe0ec}
+footer a:hover{color:#fff}
+@media(max-width:900px){.hero-grid,.split{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.nav-links{display:none}.hero{padding:54px 0 46px}main section{padding:52px 0}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Primary">
+  <div class="wrap nav-inner">
+    <a class="brand" href="https://www.shenouda.nl/cistep/">
+      <span class="brand-mark">ci</span>
+      <span>cistep</span>
+    </a>
+    <div class="nav-links">
+      <a href="#why">Why</a>
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#debugger">Debugger keys</a>
+      <a href="#quick-start">Quick start</a>
+      <a href="https://github.com/joe-shenouda/cistep" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Local step-debugging for GitHub Actions</div>
+        <h1>cistep<br><span>Debug the failing step, not the whole job.</span></h1>
+        <p class="lede">An interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows. Pause on the failing step, drop into a shell or tweak the command live, replay only that step in about two seconds, and write the verified fix back into <code>.github/workflows/*.yml</code> without touching your comments.</p>
+        <div>
+          <span class="pill">Open source &middot; MIT</span>
+          <span class="pill">Zero runtime dependencies</span>
+          <span class="pill">Per-step snapshot cache</span>
+          <span class="pill">Python 3.10+</span>
+        </div>
+        <div class="hero-actions" style="margin-top:20px">
+          <a class="btn btn-primary" href="https://github.com/joe-shenouda/cistep" target="_blank" rel="noopener">View on GitHub</a>
+          <a class="btn btn-ghost" href="https://pypi.org/project/cistep/" target="_blank" rel="noopener">Install from PyPI</a>
+          <a class="btn btn-ghost" href="#how-it-works">How it works</a>
+        </div>
+        <p class="hero-note">Built and maintained by Joseph Shenouda. Source of record: github.com/joe-shenouda/cistep</p>
+      </div>
+      <div class="terminal" aria-label="Terminal demo">
+        <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">cistep &middot; local step-debugger</span></div>
+        <div class="terminal-body"><span class="prompt">$</span> <span class="cmd">cistep run ci.yml --job build</span>
+[cistep] Workflow: CI Pipeline | Job: build | Engine: docker
+  <span class="allow">[PASS   ]</span> Step 1/4: actions/checkout@v4 (1 ms)
+  <span class="prompt">[CACHE  ]</span> Step 2/4: Install dependencies (0 ms)
+  <span class="block">[FAIL(1)]</span> Step 3/4: Run unit tests (412 ms)
+
+[FROZEN] Step 3 failed. Pre-step snapshot preserved:
+<span class="muted">cistep-snap/ci-build-s2:9f2c1a7d4b8e0c33</span>
+[r]etry / [e]dit / [s]hell / [d]iff / [c]ontinue / [q]uit &gt; e
+Replacement command &gt; pytest -q
+  <span class="allow">[PASS   ]</span> Step 3/4: Run unit tests (188 ms)
+
+Step passed after live edit! Proposed YAML patch:
+<span class="block">-          false</span>
+<span class="allow">+          pytest -q</span>
+Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
+<span class="allow">[cistep] Patched /repo/.github/workflows/ci.yml</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong>0</strong><span>runtime dependencies &middot; Python stdlib only</span></div>
+      <div class="stat"><strong>3</strong><span>engines: Docker, Podman or a local POSIX shell</span></div>
+      <div class="stat"><strong>~1.5s</strong><span>replay the failing step from the warm snapshot</span></div>
+      <div class="stat"><strong>100%</strong><span>lossless YAML patch &middot; comments preserved</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="why">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Why it exists</div>
+      <h2>Stop debugging CI with <code>git commit -m "fix ci #14"</code>.</h2>
+      <p>Existing local workflow runners execute a job from Step 1 to failure and tear the container down. Fix a quoting error or a missing flag in Step 6 and you re-run Steps 1 to 5 from scratch. cistep turns CI YAML execution into an interactive step-debugger with two primitives.</p>
+    </div>
+    <div class="grid-2">
+      <div class="card soft">
+        <div class="icon">!</div>
+        <h3>CI is a black box until it fails</h3>
+        <p>Every change is a blind commit and push. cistep commits a content-addressed container image after every passing step, so when Step N fails, Step N-1's snapshot stays warm on disk. Retrying, editing or shelling into Step N takes seconds instead of minutes.</p>
+      </div>
+      <div class="card soft">
+        <div class="icon">&#8634;</div>
+        <h3>YAML libraries strip your comments</h3>
+        <p>Dumping a workflow through a serializer drops comments and reformats the whole file. cistep records exact 1-based line spans for every <code>run:</code> block and splices only the edited step back into <code>.github/workflows/*.yml</code>, byte for byte everywhere else.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Capabilities</div>
+      <h2>Six things that make local CI debugging fast.</h2>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag">Snapshot cache</span>
+        <h3>Per-step content-addressed snapshots</h3>
+        <p>Every passing step commits a labelled image keyed by <code>SHA-256(pre_snapshot, run_cmd, uses, working_directory, env)</code>. On the next run an existing tag is a cache hit and the step is skipped in 0 ms. Failed steps never commit.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Debugger</span>
+        <h3>Interactive freeze loop</h3>
+        <p>When a step fails, cistep freezes on it: retry, live-edit the command, drop into a shell with the job environment, inspect the unified diff, continue, or quit. <code>--break-at N</code> pauses before Step N.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Lossless patching</span>
+        <h3>Comments and formatting survive</h3>
+        <p>The parser records exact <code>RunBlockSpan</code> positions for single-line, block-scalar and list-item <code>run:</code> blocks. The patcher replaces only that span, prints a unified diff, and writes the file atomically only after you confirm with <code>a</code>.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Engine</span>
+        <h3>Docker, Podman or local shell</h3>
+        <p><code>engine = "auto"</code> picks Docker, then Podman, then a local POSIX shell (bash/sh). On Windows, Git Bash is detected automatically and the WindowsApps stub is skipped.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Expressions &amp; secrets</span>
+        <h3>GitHub context, masked output</h3>
+        <p>Resolves <code>&#36;{{ env.* }}</code>, <code>&#36;{{ secrets.* }}</code>, <code>&#36;{{ matrix.* }}</code>, <code>&#36;{{ runner.* }}</code> and <code>&#36;{{ github.* }}</code> in commands and <code>env:</code>. Secret values of 4+ characters are masked as <code>***</code> in debugger output and the <code>--json</code> summary.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Safe cleanup</span>
+        <h3>Only touches its own images</h3>
+        <p>Every snapshot carries <code>LABEL cistep.managed=true</code>, so <code>cistep cache</code> and <code>cistep clean</code> never delete your own Docker images. Every run container is removed in a <code>finally</code> block (<code>docker rm -f</code>).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how-it-works">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">How it works</div>
+      <h2>One snapshot per passing step. Replay only what broke.</h2>
+      <p>The base runner image gets your local repository at <code>/github/workspace</code> and is committed as step0. Each step runs in a fresh container started from the previous snapshot, and a clean exit commits the next snapshot.</p>
+    </div>
+    <div class="codebox"><span class="c">[Base Runner Image: ubuntu:24.04] + copy local repo -&gt; commit step0</span>
+       |
+       +--&gt; Step 1 (install deps) --&gt; <span class="g">PASS</span> --&gt; commit s1:&lt;cache_key&gt;  <span class="y">[CACHE HIT on next run]</span>
+       |
+       +--&gt; Step 2 (build app)    --&gt; <span class="g">PASS</span> --&gt; commit s2:&lt;cache_key&gt;  <span class="y">[CACHE HIT on next run]</span>
+       |
+       +--&gt; Step 3 (lint/test)    --&gt; <span class="block">FAIL (exit 1)</span> --&gt; <span class="y">FREEZE</span> (s2:&lt;cache_key&gt; stays warm!)
+                |
+                |-- [s] shell  --&gt; docker run -it --rm s2:&lt;cache_key&gt; bash
+                |-- [e] edit   --&gt; tweak the command in $EDITOR or inline
+                |-- [r] retry  --&gt; replay ONLY Step 3 on s2:&lt;cache_key&gt; (~1.5s)
+                &#96;<span class="g">-- PASS!      --&gt; [a]pply unified diff directly into .github/workflows/ci.yml</span></div>
+    <div class="grid-2" style="margin-top:22px">
+      <div class="card soft">
+        <h3>The cache key</h3>
+        <p><code>SHA-256(pre_snapshot, run_cmd, uses, working_directory, sorted(env))</code>, truncated to 16 hex characters. Snapshot tags look like <code>cistep-snap/&lt;workflow&gt;-&lt;job&gt;-s&lt;N&gt;:&lt;cache_key&gt;</code> and carry <code>LABEL cistep.managed=true</code>.</p>
+      </div>
+      <div class="card soft">
+        <h3>What happens on failure</h3>
+        <p>The failed container is removed and nothing is committed, so the pre-step snapshot stays pristine. <code>actions/checkout</code> is satisfied from the copied local workspace; other <code>uses:</code> steps are skipped in v0.1.x.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="debugger">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Debugger keys</div>
+      <h2>Frozen on the failing step, with these options.</h2>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Action while frozen on failing Step N</th></tr></thead>
+      <tbody>
+        <tr><td><code>r</code> (retry)</td><td>Spawn a clean container from Step N-1's snapshot and re-execute ONLY Step N.</td></tr>
+        <tr><td><code>e</code> (edit)</td><td>Open the failing command in <code>$EDITOR</code> / <code>$VISUAL</code> (or type a replacement inline) and replay Step N live.</td></tr>
+        <tr><td><code>s</code> (shell)</td><td>Drop into an interactive bash/sh shell inside Step N-1's snapshot with the exact job environment variables.</td></tr>
+        <tr><td><code>d</code> (diff)</td><td>Print the unified diff against <code>.github/workflows/&lt;file&gt;.yml</code> before applying.</td></tr>
+        <tr><td><code>a</code> (apply)</td><td>Offered automatically once an edited step passes. Atomically patches the workflow YAML file.</td></tr>
+        <tr><td><code>c</code> (continue)</td><td>Continue past the failure to the next step.</td></tr>
+        <tr><td><code>q</code> (quit)</td><td>Quit cleanly.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:16px">With <code>--break-at N</code>, cistep pauses before Step N and accepts <code>c</code> (continue), <code>e</code> (edit), <code>s</code> (shell) or <code>q</code> (quit).</p>
+  </div>
+</section>
+
+<section id="commands">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">CLI</div>
+      <h2>Five commands, zero dependencies.</h2>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Command</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>cistep doctor [--root DIR]</code></td><td>Show version, workspace, config file, detected engine and workflow count.</td></tr>
+        <tr><td><code>cistep list [--root DIR]</code></td><td>List workflows, jobs, and numbered steps.</td></tr>
+        <tr><td><code>cistep run [WORKFLOW] [--job JOB] [--break-at N] [--engine auto|docker|podman|local] [--no-cache] [--non-interactive] [--json] [--root DIR]</code></td><td>Run and step-debug a workflow job locally. <code>WORKFLOW</code> may be a file path, file name, stem or workflow <code>name:</code>.</td></tr>
+        <tr><td><code>cistep cache [--engine ...] [--root DIR]</code></td><td>List cached cistep snapshot images.</td></tr>
+        <tr><td><code>cistep clean [--engine ...] [--root DIR]</code></td><td>Remove cistep snapshot images (only those labelled <code>cistep.managed=true</code>).</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="quick-start">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <div class="kicker">Quick start</div>
+        <h2>Debug a failing job in under a minute.</h2>
+        <ul class="checklist">
+          <li><span class="tick">&#10003;</span><span>Requires Python 3.10+ and Docker or Podman for container snapshots, or a POSIX shell (bash/sh) for <code>--engine local</code>.</span></li>
+          <li><span class="tick">&#10003;</span><span>Install with <code>pipx install cistep</code> or <code>uvx cistep</code> from PyPI, or <code>python3 -m pip install --no-deps -e .</code> from the repository.</span></li>
+          <li><span class="tick">&#10003;</span><span>Run <code>cistep doctor</code> then <code>cistep list</code> to see your workflows, jobs and numbered steps.</span></li>
+          <li><span class="tick">&#10003;</span><span>Run <code>cistep run ci.yml --job build</code> and add <code>--break-at 2</code> to pause before step 2.</span></li>
+        </ul>
+        <div class="hero-actions" style="margin-top:22px">
+          <a class="btn btn-primary" href="https://github.com/joe-shenouda/cistep#quick-start" target="_blank" rel="noopener">Read the quick start</a>
+          <a class="btn btn-ghost" style="color:var(--navy);border-color:var(--line)" href="https://pypi.org/project/cistep/" target="_blank" rel="noopener">PyPI package</a>
+        </div>
+      </div>
+      <div class="codebox"><span class="c"># install (choose one)</span>
+pipx install cistep
+uvx cistep
+
+<span class="c"># diagnose and list numbered steps</span>
+cistep doctor
+cistep list
+
+<span class="c"># debug a job or pause before step 2</span>
+cistep run ci.yml --job build
+cistep run ci.yml --break-at 2
+
+<span class="c"># inspect and remove cistep-owned snapshots</span>
+cistep cache
+cistep clean</div>
+    </div>
+    <div style="margin-top:38px">
+      <img class="demo" src="demo.gif" alt="cistep listing workflows, diagnosing the engine, running a job and patching a workflow" loading="lazy" width="1280" height="720">
+    </div>
+    <div class="grid-2" style="margin-top:38px">
+      <div>
+        <div class="kicker">Configuration</div>
+        <h2 style="font-size:26px">Optional <code>.cistep.toml</code></h2>
+        <p>Every key is optional and read from the workspace root (<code>--root</code>, default <code>.</code>). On Python 3.11+ the standard-library <code>tomllib</code> is used; on 3.10 a small built-in TOML-subset parser takes over.</p>
+      </div>
+      <div class="codebox"><span class="c"># .cistep.toml (defaults shown)</span>
+[runtime]
+engine = "auto"               <span class="c"># auto | docker | podman | local</span>
+default_image = "ubuntu:24.04"
+secrets_file = ".cistep.secrets"
+step_timeout_seconds = 300
+snapshot_prefix = "cistep-snap"
+use_cache = true
+
+[images]
+ubuntu-latest = "ubuntu:24.04"
+ubuntu-24.04 = "ubuntu:24.04"
+ubuntu-22.04 = "ubuntu:22.04"</div>
+    </div>
+    <div class="grid-2" style="margin-top:26px">
+      <div class="card">
+        <span class="tag">Works today in v0.1.1</span>
+        <h3>What you can rely on</h3>
+        <p>Step-by-step local runs with the freeze loop, per-step snapshot commit and cache hits on Docker/Podman, local POSIX-shell fallback, lossless YAML patching with a unified diff, expression resolution with secret masking, and label-scoped cleanup.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Current scope</span>
+        <h3>Not yet in v0.1.x</h3>
+        <p>External <code>uses:</code> actions beyond syncing the local workspace for <code>actions/checkout</code>, <code>if:</code> evaluation, <code>strategy.matrix</code> expansion, service containers, and <code>GITHUB_ENV</code>/<code>GITHUB_PATH</code>/<code>GITHUB_OUTPUT</code> bridging between steps.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="local-first">
+  <div class="wrap">
+    <div class="callout">
+      <div class="kicker" style="color:var(--teal-2)">Local-first by design</div>
+      <h2>Runs on your machine. No telemetry, no hosted service.</h2>
+      <p>cistep drives your local Docker or Podman daemon (or a local POSIX shell) and stores snapshots as labelled local images. The package has zero third-party dependencies, makes no network calls from <code>src/cistep</code> (enforced by a zero-network CI gate), and never uploads workflow data anywhere.</p>
+      <p>Secrets are read from <code>.cistep.secrets</code> (gitignored) and masked as <code>***</code> in debugger output and the <code>--json</code> summary. Every snapshot carries <code>LABEL cistep.managed=true</code>, so cleanup only ever removes cistep-owned images.</p>
+      <div class="hero-actions" style="margin-bottom:0">
+        <a class="btn btn-primary" href="https://github.com/joe-shenouda/cistep" target="_blank" rel="noopener">GitHub repository</a>
+        <a class="btn btn-ghost" href="https://pypi.org/project/cistep/" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">PyPI package</a>
+        <a class="btn btn-ghost" href="https://github.com/joe-shenouda/cistep/blob/main/SECURITY.md" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">Security &amp; threat model</a>
+        <a class="btn btn-ghost" href="https://github.com/joe-shenouda/cistep/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="color:#fff;border-color:rgba(255,255,255,.3)">Changelog</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>&copy; 2026 Joseph Shenouda &middot; <a href="https://www.shenouda.nl/">www.shenouda.nl</a> &middot; <a href="https://github.com/joe-shenouda/cistep" target="_blank" rel="noopener">cistep on GitHub</a></div>
+    <div><a href="https://pypi.org/project/cistep/" target="_blank" rel="noopener">PyPI</a> &middot; MIT License</div>
+  </div>
+</footer>
+</body>
+</html>

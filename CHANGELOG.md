@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - README: added the PyPI badge and a live `pipx`/`uvx` install line now that the package is published on PyPI.
+- Project Homepage now points to the independent project page at https://www.shenouda.nl/cistep/ while Repository, Issues and Changelog stay on GitHub. The page source lives in `docs/shenouda-page/index.html`.
 
 ## [0.1.1] - 2026-12-20
 
