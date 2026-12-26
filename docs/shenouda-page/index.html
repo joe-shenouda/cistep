@@ -12,24 +12,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07111f">
-<title>cistep — Local Step-Debugger &amp; Snapshot Cache for GitHub Actions</title>
-<meta name="description" content="cistep is an interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows. Replay only the failing step and write the verified fix back without losing comments.">
+<title>cistep — Local Step-Debugger &amp; Snapshot Cache for Actions</title>
+<meta name="description" content="cistep is a local step-debugger and per-step snapshot cache for GitHub Actions: replay only the failing step and patch the YAML losslessly.">
 <meta name="author" content="Joseph Shenouda">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.shenouda.nl/cistep/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Joseph Shenouda">
-<meta property="og:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for GitHub Actions">
-<meta property="og:description" content="Pause on a failing GitHub Actions step, retry or shell in from the previous step's warm snapshot, and patch your workflow YAML without touching comments.">
+<meta property="og:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for Actions">
+<meta property="og:description" content="Pause on a failing GitHub Actions step, retry from the previous snapshot and patch the workflow YAML losslessly.">
 <meta property="og:url" content="https://www.shenouda.nl/cistep/">
-<meta property="og:image" content="https://www.shenouda.nl/og/v2/home.png">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/cistep.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for GitHub Actions">
-<meta name="twitter:description" content="Interactive local step-debugger, per-step container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.">
-<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/home.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"cistep","alternateName":"cistep CLI","url":"https://www.shenouda.nl/cistep/","description":"Interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","inLanguage":"en","softwareVersion":"0.1.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":["https://github.com/joe-shenouda/cistep","https://pypi.org/project/cistep/"],"author":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"},"publisher":{"@type":"Person","name":"Joseph Shenouda","url":"https://www.shenouda.nl/"}}</script>
+<meta name="twitter:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for Actions">
+<meta name="twitter:description" content="Pause on a failing GitHub Actions step, retry from the previous snapshot and patch the workflow YAML losslessly.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/cistep.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "cistep", "alternateName": "cistep CLI", "url": "https://www.shenouda.nl/cistep/", "description": "cistep is a local step-debugger and per-step snapshot cache for GitHub Actions: replay only the failing step and patch the YAML losslessly.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.1", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/cistep", "https://pypi.org/project/cistep/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -430,6 +430,9 @@ ubuntu-22.04 = "ubuntu:22.04"</div>
   <div class="wrap">
     <div>&copy; 2026 Joseph Shenouda &middot; <a href="https://www.shenouda.nl/">www.shenouda.nl</a> &middot; <a href="https://github.com/joe-shenouda/cistep" target="_blank" rel="noopener">cistep on GitHub</a></div>
     <div><a href="https://pypi.org/project/cistep/" target="_blank" rel="noopener">PyPI</a> &middot; MIT License</div>
+  </div>
+  <div class="wrap" style="display:block;border-top:1px solid rgba(159,180,199,.22);margin-top:22px;padding-top:16px;line-height:1.9">
+    <p style="margin:0"><strong>Also published on shenouda.nl:</strong> <a style="display:inline" href="https://www.shenouda.nl/threat-actor/">Threat Actor Intelligence Platform</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/comparison/">CTI Directory &amp; Pricing Explorer</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/cti-handbook/">Cyber Intel Handbook</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/cyber-intel-en/">The Epic CTI Handbook</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/2025-breach-audit/">2025 Global Corporate Breach Audit</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/cybersecurity-essentials/">Cybersecurity Essentials, Master Edition</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/red-blue-purple-team/">Red Blue Purple Teaming Strategy</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/zen-osi-model/">The ZEN OSI Model</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/index.html">Cyber Consult</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/joe-shenouda-consult/">Insights &amp; Advisory</a> &middot; <a style="display:inline" href="https://www.shenouda.nl/projects/">All 174 projects</a></p>
   </div>
 </footer>
 </body>
