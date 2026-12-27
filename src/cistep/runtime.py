@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -19,6 +20,45 @@ RunCmdFn = Callable[..., subprocess.CompletedProcess[str]]
 
 class RuntimeErrorCistep(RuntimeError):
     pass
+
+
+def parse_github_kv_file(text: str) -> dict[str, str]:
+    """Parse GitHub Actions GITHUB_ENV / GITHUB_OUTPUT files (KEY=VALUE and KEY<<EOF heredocs)."""
+    out: dict[str, str] = {}
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if not line.strip():
+            continue
+        if "<<" in line:
+            eq_idx = line.find("=")
+            hd_idx = line.find("<<")
+            if eq_idx == -1 or hd_idx < eq_idx:
+                key, delim = line.split("<<", 1)
+                key, delim = key.strip(), delim.strip()
+                if key and delim:
+                    buf: list[str] = []
+                    while i < len(lines):
+                        cur = lines[i]
+                        i += 1
+                        if cur == delim:
+                            break
+                        buf.append(cur)
+                    out[key] = "\n".join(buf)
+                    continue
+        if "=" in line:
+            key, val = line.split("=", 1)
+            key = key.strip()
+            if key:
+                out[key] = val
+    return out
+
+
+def parse_github_path_file(text: str) -> tuple[str, ...]:
+    """Parse GitHub Actions GITHUB_PATH lines into ordered path entries."""
+    return tuple(line.strip() for line in text.splitlines() if line.strip())
 
 
 def detect_engine(preferred: str = "auto") -> str:
@@ -132,6 +172,15 @@ class SnapshotRuntime:
         finally:
             self.run_cmd([self.engine, "rm", "-f", cname], capture_output=True, text=True, check=False)
 
+    def _read_runner_files(self, io_dir: Path) -> tuple[dict[str, str], tuple[str, ...], dict[str, str]]:
+        env_p = io_dir / "github_env"
+        path_p = io_dir / "github_path"
+        out_p = io_dir / "github_output"
+        exported_env = parse_github_kv_file(env_p.read_text(encoding="utf-8", errors="replace")) if env_p.is_file() else {}
+        added_paths = parse_github_path_file(path_p.read_text(encoding="utf-8", errors="replace")) if path_p.is_file() else ()
+        step_outputs = parse_github_kv_file(out_p.read_text(encoding="utf-8", errors="replace")) if out_p.is_file() else {}
+        return exported_env, added_paths, step_outputs
+
     def execute_step(
         self,
         *,
@@ -164,40 +213,62 @@ class SnapshotRuntime:
         workdir = "/github/workspace" if not working_directory else f"/github/workspace/{working_directory.lstrip('/')}"
         shell_bin = "bash" if step.shell in ("bash", "") else step.shell
         shell_flag = ["-eo", "pipefail", "-c"] if shell_bin == "bash" else ["-e", "-c"]
-        cmd_args = [self.engine, "run", "--name", cname, "-w", workdir]
-        for k, v in sorted(env.items()):
-            cmd_args.extend(["-e", f"{k}={v}"])
-        cmd_args.extend([pre_snapshot, shell_bin, *shell_flag, command])
 
-        t0 = time.monotonic()
-        try:
+        with tempfile.TemporaryDirectory(prefix="cistep-io-") as tmp_io:
+            io_dir = Path(tmp_io)
+            for fname in ("github_env", "github_path", "github_output"):
+                (io_dir / fname).write_text("", encoding="utf-8")
+            container_io = "/tmp/cistep-io"
+            cmd_args = [
+                self.engine, "run", "--name", cname, "-w", workdir,
+                "-v", f"{io_dir.as_posix()}:{container_io}",
+                "-e", f"GITHUB_ENV={container_io}/github_env",
+                "-e", f"GITHUB_PATH={container_io}/github_path",
+                "-e", f"GITHUB_OUTPUT={container_io}/github_output",
+            ]
+            for k, v in sorted(env.items()):
+                cmd_args.extend(["-e", f"{k}={v}"])
+            cmd_args.extend([pre_snapshot, shell_bin, *shell_flag, command])
+
+            t0 = time.monotonic()
+            changed_files: tuple[str, ...] = ()
             try:
-                proc = self.run_cmd(
-                    cmd_args, capture_output=True, text=True, check=False, timeout=self.config.step_timeout_seconds
-                )
-            except subprocess.TimeoutExpired as exc:
-                return _timeout_result(
-                    step, command, pre_snapshot, cache_key, self.config.step_timeout_seconds, exc, int((time.monotonic() - t0) * 1000)
-                )
-            dur_ms = int((time.monotonic() - t0) * 1000)
-            stderr = proc.stderr
-            if proc.returncode == 0:
-                p_commit = self.run_cmd(
-                    [self.engine, "commit", "--change", "LABEL cistep.managed=true", cname, post_tag],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                if p_commit.returncode == 0:
-                    final_snap = post_tag
+                try:
+                    proc = self.run_cmd(
+                        cmd_args, capture_output=True, text=True, check=False, timeout=self.config.step_timeout_seconds
+                    )
+                except subprocess.TimeoutExpired as exc:
+                    return _timeout_result(
+                        step, command, pre_snapshot, cache_key, self.config.step_timeout_seconds, exc, int((time.monotonic() - t0) * 1000)
+                    )
+                dur_ms = int((time.monotonic() - t0) * 1000)
+                stderr = proc.stderr
+                exported_env, added_paths, step_outputs = self._read_runner_files(io_dir)
+                if proc.returncode == 0:
+                    p_commit = self.run_cmd(
+                        [self.engine, "commit", "--change", "LABEL cistep.managed=true", cname, post_tag],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if p_commit.returncode == 0:
+                        final_snap = post_tag
+                    else:
+                        final_snap = pre_snapshot
+                        stderr = (stderr + f"\n[cistep] Warning: snapshot commit failed; caching disabled for this step: {p_commit.stderr.strip()}").strip()
                 else:
                     final_snap = pre_snapshot
-                    stderr = (stderr + f"\n[cistep] Warning: snapshot commit failed; caching disabled for this step: {p_commit.stderr.strip()}").strip()
-            else:
-                final_snap = pre_snapshot
-            return StepResult(step.index, step.name, command, proc.returncode, proc.stdout, stderr, dur_ms, False, pre_snapshot, final_snap, cache_key)
-        finally:
-            self.run_cmd([self.engine, "rm", "-f", cname], capture_output=True, text=True, check=False)
+                    p_diff = self.run_cmd([self.engine, "diff", cname], capture_output=True, text=True, check=False)
+                    if p_diff.returncode == 0 and p_diff.stdout:
+                        changed_files = tuple(line.strip() for line in p_diff.stdout.splitlines() if line.strip())
+                return StepResult(
+                    step.index, step.name, command, proc.returncode, proc.stdout, stderr, dur_ms, False,
+                    pre_snapshot, final_snap, cache_key,
+                    exported_env=exported_env, added_paths=added_paths,
+                    step_outputs=step_outputs, changed_files=changed_files,
+                )
+            finally:
+                self.run_cmd([self.engine, "rm", "-f", cname], capture_output=True, text=True, check=False)
 
     def _execute_local(
         self,
@@ -209,27 +280,36 @@ class SnapshotRuntime:
         cache_key: str,
     ) -> StepResult:
         cwd = (self.config.workspace_root / working_directory).resolve() if working_directory else self.config.workspace_root
-        merged_env = os.environ.copy()
-        merged_env.update(env)
-        t0 = time.monotonic()
-        shell_cmd = _local_shell_command(command)
-        try:
-            proc = self.run_cmd(
-                shell_cmd, cwd=str(cwd), env=merged_env, capture_output=True, text=True, check=False, timeout=self.config.step_timeout_seconds
-            )
-        except subprocess.TimeoutExpired as exc:
-            return _timeout_result(
-                step, command, pre_snapshot, cache_key, self.config.step_timeout_seconds, exc, int((time.monotonic() - t0) * 1000)
-            )
-        except OSError as exc:
+        with tempfile.TemporaryDirectory(prefix="cistep-io-") as tmp_io:
+            io_dir = Path(tmp_io)
+            for fname in ("github_env", "github_path", "github_output"):
+                (io_dir / fname).write_text("", encoding="utf-8")
+            merged_env = os.environ.copy()
+            merged_env.update(env)
+            merged_env["GITHUB_ENV"] = str(io_dir / "github_env")
+            merged_env["GITHUB_PATH"] = str(io_dir / "github_path")
+            merged_env["GITHUB_OUTPUT"] = str(io_dir / "github_output")
+            t0 = time.monotonic()
+            shell_cmd = _local_shell_command(command)
+            try:
+                proc = self.run_cmd(
+                    shell_cmd, cwd=str(cwd), env=merged_env, capture_output=True, text=True, check=False, timeout=self.config.step_timeout_seconds
+                )
+            except subprocess.TimeoutExpired as exc:
+                return _timeout_result(
+                    step, command, pre_snapshot, cache_key, self.config.step_timeout_seconds, exc, int((time.monotonic() - t0) * 1000)
+                )
+            except OSError as exc:
+                return StepResult(
+                    step.index, step.name, command, 127, "", f"[cistep] Failed to start local shell: {exc}",
+                    int((time.monotonic() - t0) * 1000), False, pre_snapshot, pre_snapshot, cache_key,
+                )
+            exported_env, added_paths, step_outputs = self._read_runner_files(io_dir)
             return StepResult(
-                step.index, step.name, command, 127, "", f"[cistep] Failed to start local shell: {exc}",
+                step.index, step.name, command, proc.returncode, proc.stdout, proc.stderr,
                 int((time.monotonic() - t0) * 1000), False, pre_snapshot, pre_snapshot, cache_key,
+                exported_env=exported_env, added_paths=added_paths, step_outputs=step_outputs,
             )
-        return StepResult(
-            step.index, step.name, command, proc.returncode, proc.stdout, proc.stderr,
-            int((time.monotonic() - t0) * 1000), False, pre_snapshot, pre_snapshot, cache_key,
-        )
 
     def open_interactive_shell(self, snapshot_tag: str, env: dict[str, str]) -> int:
         if self.engine == "local":

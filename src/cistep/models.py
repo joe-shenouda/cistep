@@ -40,6 +40,9 @@ class JobSpec:
     working_directory: str = ""
     env: dict[str, str] = field(default_factory=dict)
     steps: tuple[StepSpec, ...] = ()
+    matrix: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    matrix_include: tuple[dict[str, str], ...] = ()
+    matrix_exclude: tuple[dict[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -63,6 +66,10 @@ class StepResult:
     pre_snapshot: str
     post_snapshot: str
     cache_key: str
+    exported_env: dict[str, str] = field(default_factory=dict)
+    added_paths: tuple[str, ...] = ()
+    step_outputs: dict[str, str] = field(default_factory=dict)
+    changed_files: tuple[str, ...] = ()
 
     @property
     def ok(self) -> bool:

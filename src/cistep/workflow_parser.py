@@ -1,6 +1,7 @@
 """Zero-dependency line-aware GitHub Actions YAML workflow parser."""
 from __future__ import annotations
 
+import itertools
 import re
 from pathlib import Path
 
@@ -14,6 +15,118 @@ def _indent(line: str) -> int:
 def _unquote(val: str) -> str:
     v = val.strip()
     return v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in ('"', "'") else v
+
+
+def _parse_inline_list(raw: str) -> list[str]:
+    v = raw.strip()
+    if not (v.startswith("[") and v.endswith("]")):
+        return [_unquote(v)] if v else []
+    inner = v[1:-1].strip()
+    if not inner:
+        return []
+    items: list[str] = []
+    buf: list[str] = []
+    q: str | None = None
+    for ch in inner:
+        if ch in ('"', "'"):
+            q = ch if q is None else (None if q == ch else q)
+            buf.append(ch)
+        elif ch == "," and q is None:
+            tok = _unquote("".join(buf))
+            if tok:
+                items.append(tok)
+            buf = []
+        else:
+            buf.append(ch)
+    tok = _unquote("".join(buf))
+    if tok:
+        items.append(tok)
+    return items
+
+
+def _parse_dict_list(lines: list[str], start_idx: int, parent_indent: int) -> tuple[list[dict[str, str]], int]:
+    items: list[dict[str, str]] = []
+    cur: dict[str, str] | None = None
+    item_indent: int | None = None
+    idx, n = start_idx, len(lines)
+    while idx < n:
+        raw = lines[idx]
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            idx += 1
+            continue
+        ind = _indent(raw)
+        if ind <= parent_indent:
+            break
+        if s.startswith("- ") and (item_indent is None or ind == item_indent):
+            if cur:
+                items.append(cur)
+            item_indent = ind
+            cur = {}
+            rest = s[2:].strip()
+            if rest.startswith("{") and rest.endswith("}"):
+                for pair in _parse_inline_list("[" + rest[1:-1] + "]"):
+                    if ":" in pair:
+                        k, v = pair.split(":", 1)
+                        cur[k.strip()] = _unquote(v)
+            elif ":" in rest:
+                k, v = rest.split(":", 1)
+                cur[k.strip()] = _unquote(v)
+            idx += 1
+            continue
+        if cur is not None and ":" in s:
+            k, v = s.split(":", 1)
+            cur[k.strip()] = _unquote(v)
+        idx += 1
+    if cur:
+        items.append(cur)
+    return items, idx
+
+
+def _parse_matrix_block(
+    lines: list[str], start_idx: int, matrix_indent: int
+) -> tuple[dict[str, tuple[str, ...]], tuple[dict[str, str], ...], tuple[dict[str, str], ...], int]:
+    dims: dict[str, tuple[str, ...]] = {}
+    includes: list[dict[str, str]] = []
+    excludes: list[dict[str, str]] = []
+    idx, n = start_idx, len(lines)
+    while idx < n:
+        raw = lines[idx]
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            idx += 1
+            continue
+        ind = _indent(raw)
+        if ind <= matrix_indent:
+            break
+        if ":" not in s or s.startswith("- "):
+            idx += 1
+            continue
+        key, val_raw = s.split(":", 1)
+        key, val_clean = key.strip(), val_raw.strip()
+        if key == "include":
+            includes, idx = _parse_dict_list(lines, idx + 1, ind)
+        elif key == "exclude":
+            excludes, idx = _parse_dict_list(lines, idx + 1, ind)
+        elif val_clean:
+            dims[key] = tuple(_parse_inline_list(val_clean))
+            idx += 1
+        else:
+            vals: list[str] = []
+            idx += 1
+            while idx < n:
+                lr = lines[idx]
+                ls = lr.strip()
+                if not ls or ls.startswith("#"):
+                    idx += 1
+                    continue
+                if _indent(lr) <= ind:
+                    break
+                if ls.startswith("- "):
+                    vals.append(_unquote(ls[2:]))
+                idx += 1
+            dims[key] = tuple(vals)
+    return dims, tuple(includes), tuple(excludes), idx
 
 
 def _consume_block_scalar(lines: list[str], start_idx: int, parent_indent: int, style: str) -> tuple[str, int]:
@@ -62,6 +175,58 @@ def _parse_kv_mapping(lines: list[str], start_idx: int, parent_indent: int) -> t
     return mapping, idx
 
 
+def expand_job_matrix(job: JobSpec, filters: dict[str, str] | None = None) -> list[dict[str, str]]:
+    """Expand strategy.matrix (with exclude and include) and apply optional --matrix KEY=VALUE filters."""
+    has_matrix = bool(job.matrix or job.matrix_include)
+    if not has_matrix:
+        if filters:
+            raise ValueError(f"Job '{job.job_id}' does not define strategy.matrix.")
+        return [{}]
+
+    combos: list[dict[str, str]] = []
+    if job.matrix:
+        keys = list(job.matrix.keys())
+        value_lists = [job.matrix[k] for k in keys]
+        for prod in itertools.product(*value_lists):
+            combos.append(dict(zip(keys, prod)))
+
+    if job.matrix_exclude:
+        filtered: list[dict[str, str]] = []
+        for combo in combos:
+            if any(all(combo.get(k) == v for k, v in ex.items()) for ex in job.matrix_exclude):
+                continue
+            filtered.append(combo)
+        combos = filtered
+
+    base_keys = set(job.matrix.keys())
+    for inc in job.matrix_include:
+        matched_any = False
+        shared_keys = [k for k in inc if k in base_keys]
+        if shared_keys:
+            for combo in combos:
+                if all(combo.get(k) == inc[k] for k in shared_keys):
+                    combo.update(inc)
+                    matched_any = True
+        if not matched_any:
+            combos.append(dict(inc))
+
+    all_keys = set(base_keys)
+    for combo in combos:
+        all_keys.update(combo.keys())
+
+    if filters:
+        unknown = sorted(set(filters.keys()) - all_keys)
+        if unknown:
+            avail = ", ".join(sorted(all_keys)) or "(none)"
+            raise ValueError(f"Unknown matrix key(s) {', '.join(unknown)} for job '{job.job_id}'. Available: {avail}")
+        selected = [c for c in combos if all(c.get(k) == v for k, v in filters.items())]
+        if not selected:
+            raise ValueError(f"No matrix combination matched {filters} for job '{job.job_id}'.")
+        return selected
+
+    return combos or [{}]
+
+
 def parse_workflow_text(path: Path, text: str) -> WorkflowSpec:
     """Parse a GitHub Actions workflow while tracking exact 1-based line spans for `run:` blocks."""
     lines = text.splitlines()
@@ -99,6 +264,9 @@ def parse_workflow_text(path: Path, text: str) -> WorkflowSpec:
                 job_id = mj.group(1)
                 jname, runs_on, container_img, jwd = job_id, "ubuntu-latest", "", ""
                 jenv, steps = {}, []
+                jmatrix: dict[str, tuple[str, ...]] = {}
+                jinc: tuple[dict[str, str], ...] = ()
+                jexc: tuple[dict[str, str], ...] = ()
                 idx += 1
                 while idx < n:
                     sraw = lines[idx]
@@ -125,6 +293,21 @@ def parse_workflow_text(path: Path, text: str) -> WorkflowSpec:
                             container_img = cm.get("image", "")
                     elif sstr == "env:":
                         jenv, idx = _parse_kv_mapping(lines, idx + 1, sind)
+                    elif sstr == "strategy:":
+                        idx += 1
+                        while idx < n:
+                            mr = lines[idx]
+                            ms = mr.strip()
+                            if not ms or ms.startswith("#"):
+                                idx += 1
+                                continue
+                            mind = _indent(mr)
+                            if mind <= sind:
+                                break
+                            if ms == "matrix:":
+                                jmatrix, jinc, jexc, idx = _parse_matrix_block(lines, idx + 1, mind)
+                            else:
+                                idx += 1
                     elif sstr == "defaults:":
                         idx += 1
                         while idx < n:
@@ -142,7 +325,10 @@ def parse_workflow_text(path: Path, text: str) -> WorkflowSpec:
                         steps, idx = _parse_steps(lines, idx + 1, sind)
                     else:
                         idx += 1
-                jobs[job_id] = JobSpec(job_id, jname, runs_on, container_img, jwd, jenv, tuple(steps))
+                jobs[job_id] = JobSpec(
+                    job_id, jname, runs_on, container_img, jwd, jenv, tuple(steps),
+                    matrix=jmatrix, matrix_include=jinc, matrix_exclude=jexc,
+                )
             continue
         idx += 1
     return WorkflowSpec(path=path, name=wf_name, env=wf_env, jobs=jobs)

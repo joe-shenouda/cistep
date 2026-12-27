@@ -20,18 +20,27 @@ def load_secrets_file(path: Path) -> dict[str, str]:
     return out
 
 
+from typing import Any
+
+
 def build_context(
     *,
     workspace_root: Path,
     env: dict[str, str],
     secrets: dict[str, str],
     matrix: dict[str, str] | None = None,
+    steps_outputs: dict[str, dict[str, str]] | None = None,
     runner_os: str = "Linux",
-) -> dict[str, dict[str, str]]:
+) -> dict[str, Any]:
+    steps_ctx = {
+        sid: {"outputs": dict(outputs)}
+        for sid, outputs in (steps_outputs or {}).items()
+    }
     return {
         "env": dict(env),
         "secrets": dict(secrets),
         "matrix": dict(matrix or {}),
+        "steps": steps_ctx,
         "runner": {"os": runner_os, "temp": "/tmp", "tool_cache": "/opt/hostedtoolcache"},
         "github": {
             "workspace": "/github/workspace",
@@ -43,17 +52,34 @@ def build_context(
     }
 
 
-def resolve_expressions(text: str, ctx: dict[str, dict[str, str]]) -> str:
+def resolve_expressions(text: str, ctx: dict[str, Any]) -> str:
     if "${{" not in text:
         return text
 
     def _sub(match: re.Match[str]) -> str:
         expr = match.group(1).strip()
-        if "." in expr:
-            ns, key = expr.split(".", 1)
-            bucket = ctx.get(ns.strip().lower())
-            if isinstance(bucket, dict) and key.strip() in bucket:
-                return str(bucket[key.strip()])
+        parts = [p.strip() for p in expr.split(".")]
+        if len(parts) >= 2:
+            ns = parts[0].lower()
+            cur: Any = ctx.get(ns)
+            if ns == "steps" and len(parts) == 4 and parts[2].lower() == "outputs":
+                if isinstance(cur, dict):
+                    step_entry = cur.get(parts[1])
+                    if isinstance(step_entry, dict):
+                        outs = step_entry.get("outputs")
+                        if isinstance(outs, dict) and parts[3] in outs:
+                            return str(outs[parts[3]])
+                return ""
+            rest = ".".join(parts[1:])
+            if isinstance(cur, dict) and rest in cur:
+                return str(cur[rest])
+            for part in parts[1:]:
+                if isinstance(cur, dict) and part in cur:
+                    cur = cur[part]
+                else:
+                    return ""
+            if isinstance(cur, (str, int, float, bool)):
+                return str(cur)
         return ""
 
     return EXPR_RE.sub(_sub, text)

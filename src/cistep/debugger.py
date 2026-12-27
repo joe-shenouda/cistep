@@ -67,18 +67,42 @@ class StepDebugger:
         break_at: int | None = None,
         use_cache: bool = True,
         interactive: bool = True,
+        matrix: dict[str, str] | None = None,
     ) -> DebugSummary:
         secrets = load_secrets_file(self.config.workspace_root / self.config.secrets_file)
         wf_slug = "".join(c if c.isalnum() else "-" for c in workflow.path.stem.lower()).strip("-") or "wf"
-        self._emit(f"[cistep] Workflow: {workflow.name} | Job: {job.job_id} | Engine: {self.runtime.engine}")
+        matrix_tag = f" | Matrix: {', '.join(f'{k}={v}' for k, v in sorted((matrix or {}).items()))}" if matrix else ""
+        self._emit(f"[cistep] Workflow: {workflow.name} | Job: {job.job_id} | Engine: {self.runtime.engine}{matrix_tag}")
         current_snap = self.runtime.create_base_workspace_snapshot(job, wf_slug)
         results: list[StepResult] = []
         patches_applied = 0
         all_passed = True
+        dynamic_env: dict[str, str] = {}
+        dynamic_paths: list[str] = []
+        steps_outputs: dict[str, dict[str, str]] = {}
+
+        def _record_step_state(step_id: str, step_res: StepResult) -> None:
+            if step_res.exported_env:
+                dynamic_env.update(step_res.exported_env)
+            if step_res.added_paths:
+                for p in reversed(step_res.added_paths):
+                    if p not in dynamic_paths:
+                        dynamic_paths.insert(0, p)
+            if step_id and step_res.step_outputs:
+                steps_outputs.setdefault(step_id, {}).update(step_res.step_outputs)
 
         for step in job.steps:
-            merged_env = {**workflow.env, **job.env, **step.env}
-            ctx = build_context(workspace_root=self.config.workspace_root, env=merged_env, secrets=secrets)
+            merged_env = {**workflow.env, **job.env, **dynamic_env, **step.env}
+            if dynamic_paths:
+                base_path = merged_env.get("PATH") or os.environ.get("PATH", "")
+                merged_env["PATH"] = os.pathsep.join([*dynamic_paths, *([base_path] if base_path else [])])
+            ctx = build_context(
+                workspace_root=self.config.workspace_root,
+                env=merged_env,
+                secrets=secrets,
+                matrix=matrix,
+                steps_outputs=steps_outputs,
+            )
             resolved_env = {k: resolve_expressions(v, ctx) for k, v in merged_env.items()}
             active_cmd = resolve_expressions(step.run, ctx) if step.run else ""
             raw_edited_run = step.run
@@ -112,6 +136,7 @@ class StepDebugger:
 
                 if res.ok:
                     results.append(res)
+                    _record_step_state(step.step_id, res)
                     current_snap = res.post_snapshot
                     if raw_edited_run != step.run and step.run_span is not None and interactive:
                         prop = build_patch_proposal(workflow.path, step, raw_edited_run)
@@ -128,13 +153,14 @@ class StepDebugger:
                     self._emit("  --- stderr ---\n" + mask_secrets(res.stderr.strip()[-1200:], secrets))
                 if step.continue_on_error:
                     results.append(res)
+                    _record_step_state(step.step_id, res)
                     break
                 if not interactive:
                     results.append(res)
                     return DebugSummary(workflow.name, job.job_id, results, patches_applied, False)
 
                 self._emit(f"\n[FROZEN] Step {step.index} failed. Pre-step snapshot preserved: {current_snap}")
-                choice = self.prompt_fn("[r]etry / [e]dit / [s]hell / [d]iff / [c]ontinue / [q]uit > ").strip().lower()
+                choice = self.prompt_fn("[r]etry / [e]dit / [s]hell / [f]iles / [d]iff / [c]ontinue / [q]uit > ").strip().lower()
                 if choice == "r":
                     continue
                 if choice == "e":
@@ -151,6 +177,19 @@ class StepDebugger:
                     continue
                 if choice == "s":
                     self.runtime.open_interactive_shell(current_snap, resolved_env)
+                    continue
+                if choice == "f":
+                    if self.runtime.engine == "local":
+                        self._emit("  [cistep] Container filesystem diff ([f]iles) requires docker or podman engine (unavailable in local mode).")
+                    elif not res.changed_files:
+                        self._emit("  (No filesystem changes detected in failed container.)")
+                    else:
+                        cap = 80
+                        self._emit("  --- changed container files ---")
+                        for line in res.changed_files[:cap]:
+                            self._emit(f"  {line}")
+                        if len(res.changed_files) > cap:
+                            self._emit(f"  ... (+{len(res.changed_files) - cap} more entries)")
                     continue
                 if choice == "d" and step.run_span is not None:
                     self._emit(build_patch_proposal(workflow.path, step, raw_edited_run).unified_diff or "(No edits yet)")
