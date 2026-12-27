@@ -12,7 +12,20 @@ from cistep.config import load_config
 from cistep.debugger import StepDebugger
 from cistep.expressions import load_secrets_file, mask_secrets
 from cistep.runtime import RuntimeErrorCistep, SnapshotRuntime, detect_engine
-from cistep.workflow_parser import discover_workflows, parse_workflow_text
+from cistep.workflow_parser import discover_workflows, expand_job_matrix, parse_workflow_text
+
+
+def _parse_matrix_args(items: list[str] | None) -> dict[str, str]:
+    filters: dict[str, str] = {}
+    for raw in items or ():
+        if "=" not in raw:
+            raise ValueError(f"Invalid --matrix argument '{raw}': expected KEY=VALUE")
+        k, v = raw.split("=", 1)
+        k = k.strip()
+        if not k:
+            raise ValueError(f"Invalid --matrix argument '{raw}': empty key")
+        filters[k] = v.strip()
+    return filters
 
 
 def _resolve_workflow(root: Path, target: str | None):
@@ -38,7 +51,8 @@ def _cmd_list(args: argparse.Namespace) -> int:
     for wf in wfs:
         print(f"Workflow: {wf.path.name} ({wf.name})")
         for jid, job in wf.jobs.items():
-            print(f"  Job: {jid}  [runs-on: {job.runs_on}] ({len(job.steps)} steps)")
+            mat_note = f" [matrix: {', '.join(job.matrix.keys())}]" if job.matrix else ""
+            print(f"  Job: {jid}  [runs-on: {job.runs_on}]{mat_note} ({len(job.steps)} steps)")
             for s in job.steps:
                 kind = f"uses: {s.uses}" if s.uses else f"run: {s.run.splitlines()[0][:60] if s.run else ''}"
                 print(f"    {s.index:2d}. {s.name:30s}  {kind}")
@@ -53,34 +67,69 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if job is None:
         sys.stderr.write(f"Job not found in {wf.path.name}\n")
         return 2
-    summary = StepDebugger(cfg, SnapshotRuntime(cfg, engine=args.engine)).run_job(
-        wf,
-        job,
-        break_at=args.break_at,
-        use_cache=not args.no_cache and cfg.use_cache,
-        interactive=not args.non_interactive and sys.stdin.isatty(),
-    )
+    filters = _parse_matrix_args(args.matrix)
+    combos = expand_job_matrix(job, filters or None)
+    debugger = StepDebugger(cfg, SnapshotRuntime(cfg, engine=args.engine))
+    summaries = [
+        (
+            combo,
+            debugger.run_job(
+                wf,
+                job,
+                break_at=args.break_at,
+                use_cache=not args.no_cache and cfg.use_cache,
+                interactive=not args.non_interactive and sys.stdin.isatty(),
+                matrix=combo or None,
+            ),
+        )
+        for combo in combos
+    ]
+    all_passed = all(s.all_passed for _, s in summaries)
     if args.json:
         secrets = load_secrets_file(root / cfg.secrets_file)
-        steps_payload = []
-        for res in summary.results:
-            entry = res.to_dict()
-            for field in ("command", "stdout", "stderr"):
-                entry[field] = mask_secrets(str(entry[field]), secrets)
-            steps_payload.append(entry)
-        print(
-            json.dumps(
-                {
-                    "workflow": summary.workflow_name,
-                    "job": summary.job_id,
-                    "all_passed": summary.all_passed,
-                    "patches_applied": summary.patches_applied,
-                    "steps": steps_payload,
-                },
-                indent=2,
+
+        def _mask_steps(summary):
+            steps_payload = []
+            for res in summary.results:
+                entry = res.to_dict()
+                for field in ("command", "stdout", "stderr"):
+                    entry[field] = mask_secrets(str(entry[field]), secrets)
+                steps_payload.append(entry)
+            return steps_payload
+
+        if len(summaries) == 1:
+            combo, summary = summaries[0]
+            payload = {
+                "workflow": summary.workflow_name,
+                "job": summary.job_id,
+                "all_passed": summary.all_passed,
+                "patches_applied": summary.patches_applied,
+                "steps": _mask_steps(summary),
+            }
+            if combo:
+                payload["matrix"] = combo
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                json.dumps(
+                    {
+                        "workflow": wf.name,
+                        "job": job.job_id,
+                        "all_passed": all_passed,
+                        "runs": [
+                            {
+                                "matrix": combo,
+                                "all_passed": s.all_passed,
+                                "patches_applied": s.patches_applied,
+                                "steps": _mask_steps(s),
+                            }
+                            for combo, s in summaries
+                        ],
+                    },
+                    indent=2,
+                )
             )
-        )
-    return 0 if summary.all_passed else 1
+    return 0 if all_passed else 1
 
 
 def _cmd_cache(args: argparse.Namespace) -> int:
@@ -114,6 +163,7 @@ def build_parser() -> argparse.ArgumentParser:
     pr = sub.add_parser("run", help="Run & step-debug a workflow job locally")
     pr.add_argument("workflow", nargs="?", default=None)
     pr.add_argument("--job", default=None)
+    pr.add_argument("--matrix", action="append", default=None, help="Filter matrix combination as KEY=VALUE (repeatable)")
     pr.add_argument("--break-at", type=int, default=None)
     pr.add_argument("--engine", choices=["auto", "docker", "podman", "local"], default=None)
     pr.add_argument("--no-cache", action="store_true")
@@ -139,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         sys.stderr.write(f"cistep: {exc}\n")
         return 2
     except RuntimeErrorCistep as exc:

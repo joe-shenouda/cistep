@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- GitHub Actions runner command files (`GITHUB_ENV`, `GITHUB_PATH`, `GITHUB_OUTPUT`) with `KEY=VALUE` and heredoc `KEY<<EOF` parsing plus `${{ steps.<id>.outputs.<name> }}` expression resolution (`#4`).
+- `strategy.matrix` parsing (dimensions, `include`, `exclude`), `${{ matrix.<key> }}` interpolation, and repeatable `--matrix KEY=VALUE` CLI filtering (`#3`).
+- `[f]iles` action in the interactive failure debugger showing `docker diff` / `podman diff` container filesystem changes (capped at 80 entries, with clear notice in local engine mode) (`#5`).
+
 ### Changed
 
 - README: added the PyPI badge and a live `pipx`/`uvx` install line now that the package is published on PyPI.
