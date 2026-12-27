@@ -8,8 +8,8 @@ An interactive local step-debugger, per-step Docker/Podman container snapshot ca
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml/badge.svg)](https://github.com/joe-shenouda/cistep/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/joe-shenouda/cistep/badge)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/cistep)
-[![PyPI](https://img.shields.io/pypi/v/cistep.svg)](https://pypi.org/project/cistep/)
+[![OpenSSF Scorecard](https://raw.githubusercontent.com/joe-shenouda/joe-shenouda/main/assets/badges/scorecard-cistep.svg)](https://securityscorecards.dev/viewer/?uri=github.com/joe-shenouda/cistep)
+[![PyPI](https://badgen.net/pypi/v/cistep?color=007ec6)](https://pypi.org/project/cistep/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg)](#highlights)
 
