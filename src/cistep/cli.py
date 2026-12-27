@@ -153,8 +153,37 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     return 0
 
 
+from cistep.graph import build_workflow_graph, render_html_graph, render_mermaid_graph
+from cistep.linter import lint_workspace, render_lint_sarif, render_lint_text, should_fail_lint
+
+
+def _cmd_lint(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    report = lint_workspace(root, args.workflow)
+    if args.format == "json":
+        print(json.dumps(report, indent=2))
+    elif args.format == "sarif":
+        print(render_lint_sarif(report))
+    else:
+        print(render_lint_text(report))
+    return 1 if should_fail_lint(report, args.fail_on) else 0
+
+
+def _cmd_graph(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    wf = _resolve_workflow(root, args.workflow)
+    graph = build_workflow_graph(wf.path, wf.path.read_text(encoding="utf-8"))
+    if args.format == "json":
+        print(json.dumps(graph, indent=2))
+    elif args.format == "html":
+        print(render_html_graph(graph))
+    else:
+        print(render_mermaid_graph(graph), end="")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="cistep", description="Interactive step-debugger & snapshot runner for GitHub Actions.")
+    p = argparse.ArgumentParser(prog="cistep", description="Interactive step-debugger, security linter & DAG visualizer for GitHub Actions.")
     p.add_argument("--version", action="version", version=f"cistep {__version__}")
     sub = p.add_subparsers(dest="subcommand", required=True)
     pl = sub.add_parser("list", help="List workflows, jobs, and numbered steps")
@@ -171,6 +200,17 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--json", action="store_true")
     pr.add_argument("--root", default=".")
     pr.set_defaults(func=_cmd_run)
+    pli = sub.add_parser("lint", help="Static GitHub Actions security & supply-chain linter (CS001-CS008)")
+    pli.add_argument("workflow", nargs="?", default=None)
+    pli.add_argument("--format", choices=["text", "json", "sarif"], default="text")
+    pli.add_argument("--fail-on", choices=["critical", "high", "medium", "never"], default="high")
+    pli.add_argument("--root", default=".")
+    pli.set_defaults(func=_cmd_lint)
+    pg = sub.add_parser("graph", help="Export visual workflow DAG with security overlays (Mermaid/HTML/JSON)")
+    pg.add_argument("workflow", nargs="?", default=None)
+    pg.add_argument("--format", choices=["mermaid", "html", "json"], default="mermaid")
+    pg.add_argument("--root", default=".")
+    pg.set_defaults(func=_cmd_graph)
     pc = sub.add_parser("cache", help="List cached step snapshots")
     pc.add_argument("--engine", choices=["auto", "docker", "podman", "local"], default=None)
     pc.add_argument("--root", default=".")

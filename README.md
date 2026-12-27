@@ -68,6 +68,9 @@ Install from PyPI: `pipx install cistep` or `uvx cistep`.
 ```bash
 cistep doctor                         # diagnose config, engine and workflows
 cistep list                           # list workflows, jobs and numbered steps
+cistep lint                           # static GitHub Actions security & supply-chain audit (CS001-CS008)
+cistep lint --format sarif > ci.sarif # SARIF 2.1.0 export for GitHub Code Scanning
+cistep graph ci.yml --format html > dag.html  # visual workflow DAG + security overlay (Mermaid/HTML/JSON)
 cistep run ci.yml --job build         # run the job with interactive prompts
 cistep run ci.yml --break-at 2        # pause before step 2
 cistep run ci.yml --non-interactive --json   # CI-friendly run, machine-readable summary
@@ -80,7 +83,9 @@ cistep clean                          # remove every cistep-owned snapshot image
 | Command | Description |
 | :--- | :--- |
 | `cistep list [--root DIR]` | List workflows, jobs, and numbered steps. |
-| `cistep run [WORKFLOW] [--job JOB] [--break-at N] [--engine auto\|docker\|podman\|local] [--no-cache] [--non-interactive] [--json] [--root DIR]` | Run and step-debug a workflow job locally. `WORKFLOW` may be a file path, a file name (`ci.yml`), a stem (`ci`) or a workflow `name:`. |
+| `cistep lint [WORKFLOW] [--format text\|json\|sarif] [--fail-on critical\|high\|medium\|never] [--root DIR]` | Static GitHub Actions security & supply-chain linter (`CS001`–`CS008`: unpinned action tags, `${{ github.event.* }}` script injection, `pull_request_target` checkout, `permissions: write-all` / missing permissions, secret leaks, missing `timeout-minutes`, self-hosted runners, `curl \| sh`), 0–100 Hygiene Score & Grade (`A+`–`F`), and SARIF 2.1.0 export. |
+| `cistep graph [WORKFLOW] [--format mermaid\|html\|json] [--root DIR]` | Export a visual workflow DAG (`needs:` dependencies, triggers, matrix fan-out, step breakdown, and inline security findings) as Mermaid `flowchart TD`, a standalone offline HTML report, or JSON. |
+| `cistep run [WORKFLOW] [--job JOB] [--matrix KEY=VAL] [--break-at N] [--engine auto\|docker\|podman\|local] [--no-cache] [--non-interactive] [--json] [--root DIR]` | Run and step-debug a workflow job locally. `WORKFLOW` may be a file path, a file name (`ci.yml`), a stem (`ci`) or a workflow `name:`. |
 | `cistep cache [--engine ...] [--root DIR]` | List cached cistep snapshot images. |
 | `cistep clean [--engine ...] [--root DIR]` | Remove cistep snapshot images (only those labelled `cistep.managed=true`). |
 | `cistep doctor [--root DIR]` | Show version, workspace, config file, detected engine and workflow count. |
