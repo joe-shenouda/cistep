@@ -29,7 +29,7 @@
 <meta name="twitter:title" content="cistep — GitHub Actions Security Linter &amp; DAG Exporter">
 <meta name="twitter:description" content="Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter.">
 <meta name="twitter:image" content="https://www.shenouda.nl/og/v2/cistep.png?v=2">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "cistep", "alternateName": "cistep CLI", "url": "https://www.shenouda.nl/cistep/", "description": "Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter. Runs locally.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.1", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/cistep", "https://pypi.org/project/cistep/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "cistep", "alternateName": "cistep CLI", "url": "https://www.shenouda.nl/cistep/", "description": "Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter. Runs locally.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.2.0", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/cistep", "https://pypi.org/project/cistep/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -190,7 +190,7 @@ Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
 <span class="allow">[cistep] Patched /repo/.github/workflows/ci.yml</span>
 
 <span class="prompt">$</span> <span class="cmd">cistep lint</span>
-<span class="allow">cistep lint v0.1.1 | Workflows: 1 | Score: 0/100 (Grade F) | Highest: CRITICAL</span>
+<span class="allow">cistep lint v0.2.0 | Workflows: 1 | Score: 0/100 (Grade F) | Highest: CRITICAL</span>
   <span class="block">[CRITICAL] CS003  risky.yml:15 [job:triage] — checks out untrusted PR head under pull_request_target</span>
   <span class="block">[CRITICAL] CS002  risky.yml:17 [job:triage] — untrusted event expression in shell run:</span>
   <span style="color:#fcd34d">[HIGH    ] CS001  risky.yml:13 — actions/checkout@v4 not pinned to a 40-char SHA</span>
@@ -462,7 +462,7 @@ ubuntu-22.04 = "ubuntu:22.04"</div>
     </div>
     <div class="grid-2" style="margin-top:26px">
       <div class="card">
-        <span class="tag">Works today in v0.1.1</span>
+        <span class="tag">Works today in v0.2.0</span>
         <h3>What you can rely on</h3>
         <p>Step-by-step local runs with the freeze loop, per-step snapshot commit and cache hits on Docker/Podman, local POSIX-shell fallback, lossless YAML patching with a unified diff, expression resolution with secret masking, and label-scoped cleanup.</p>
       </div>
