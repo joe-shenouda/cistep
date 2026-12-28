@@ -12,24 +12,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07111f">
-<title>cistep — Local Step-Debugger &amp; Snapshot Cache for Actions</title>
-<meta name="description" content="cistep is a local step-debugger and per-step snapshot cache for GitHub Actions: replay only the failing step and patch the YAML losslessly.">
+<title>cistep — GitHub Actions Security Linter &amp; DAG Exporter</title>
+<meta name="description" content="Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter. Runs locally.">
 <meta name="author" content="Joseph Shenouda">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://www.shenouda.nl/cistep/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Joseph Shenouda">
-<meta property="og:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for Actions">
-<meta property="og:description" content="Pause on a failing GitHub Actions step, retry from the previous snapshot and patch the workflow YAML losslessly.">
+<meta property="og:title" content="cistep — GitHub Actions Security Linter &amp; DAG Exporter">
+<meta property="og:description" content="Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter.">
 <meta property="og:url" content="https://www.shenouda.nl/cistep/">
-<meta property="og:image" content="https://www.shenouda.nl/og/v2/cistep.png">
+<meta property="og:image" content="https://www.shenouda.nl/og/v2/cistep.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="cistep — Local Step-Debugger &amp; Snapshot Cache for Actions">
-<meta name="twitter:description" content="Pause on a failing GitHub Actions step, retry from the previous snapshot and patch the workflow YAML losslessly.">
-<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/cistep.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "cistep", "alternateName": "cistep CLI", "url": "https://www.shenouda.nl/cistep/", "description": "cistep is a local step-debugger and per-step snapshot cache for GitHub Actions: replay only the failing step and patch the YAML losslessly.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.1", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/cistep", "https://pypi.org/project/cistep/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
+<meta name="twitter:title" content="cistep — GitHub Actions Security Linter &amp; DAG Exporter">
+<meta name="twitter:description" content="Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter.">
+<meta name="twitter:image" content="https://www.shenouda.nl/og/v2/cistep.png?v=2">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "cistep", "alternateName": "cistep CLI", "url": "https://www.shenouda.nl/cistep/", "description": "Static GitHub Actions security linter with CS001-CS008 rules, SARIF 2.1.0 output, a hygiene score and a visual DAG exporter. Runs locally.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "inLanguage": "en", "softwareVersion": "0.1.1", "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "sameAs": ["https://github.com/joe-shenouda/cistep", "https://pypi.org/project/cistep/"], "author": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}, "publisher": {"@type": "Person", "name": "Joseph Shenouda", "url": "https://www.shenouda.nl/"}}</script>
 <style>
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url(/cf-fonts/v/dm-sans/5.2.8/latin/wght/normal.woff2) format('woff2');font-display:swap;}
 :root{
@@ -137,6 +137,7 @@ footer a:hover{color:#fff}
     </a>
     <div class="nav-links">
       <a href="#why">Why</a>
+      <a href="#lint-dag">Lint &amp; DAG</a>
       <a href="#features">Features</a>
       <a href="#how-it-works">How it works</a>
       <a href="#debugger">Debugger keys</a>
@@ -152,11 +153,13 @@ footer a:hover{color:#fff}
       <div>
         <div class="eyebrow">Local step-debugging for GitHub Actions</div>
         <h1>cistep<br><span>Debug the failing step, not the whole job.</span></h1>
-        <p class="lede">An interactive local step-debugger, per-step Docker/Podman container snapshot cache, and lossless YAML auto-patcher for GitHub Actions workflows. Pause on the failing step, drop into a shell or tweak the command live, replay only that step in about two seconds, and write the verified fix back into <code>.github/workflows/*.yml</code> without touching your comments.</p>
+        <p class="lede">An interactive local step-debugger, per-step Docker/Podman container snapshot cache, lossless YAML auto-patcher, static security linter and workflow DAG exporter for GitHub Actions. Pause on the failing step, replay it in about two seconds, write the verified fix back into <code>.github/workflows/*.yml</code> without touching comments, and lint every workflow with CS001&ndash;CS008 and SARIF 2.1.0.</p>
         <div>
           <span class="pill">Open source &middot; MIT</span>
           <span class="pill">Zero runtime dependencies</span>
           <span class="pill">Per-step snapshot cache</span>
+          <span class="pill">8 security lint rules</span>
+          <span class="pill">SARIF 2.1.0</span>
           <span class="pill">Python 3.10+</span>
         </div>
         <div class="hero-actions" style="margin-top:20px">
@@ -184,14 +187,21 @@ Step passed after live edit! Proposed YAML patch:
 <span class="block">-          false</span>
 <span class="allow">+          pytest -q</span>
 Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
-<span class="allow">[cistep] Patched /repo/.github/workflows/ci.yml</span></div>
+<span class="allow">[cistep] Patched /repo/.github/workflows/ci.yml</span>
+
+<span class="prompt">$</span> <span class="cmd">cistep lint</span>
+<span class="allow">cistep lint v0.1.1 | Workflows: 1 | Score: 0/100 (Grade F) | Highest: CRITICAL</span>
+  <span class="block">[CRITICAL] CS003  risky.yml:15 [job:triage] — checks out untrusted PR head under pull_request_target</span>
+  <span class="block">[CRITICAL] CS002  risky.yml:17 [job:triage] — untrusted event expression in shell run:</span>
+  <span style="color:#fcd34d">[HIGH    ] CS001  risky.yml:13 — actions/checkout@v4 not pinned to a 40-char SHA</span>
+<span class="muted"># cistep graph risky.yml --format html &gt; dag.html  (Mermaid, HTML, JSON)</span></div>
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><strong>0</strong><span>runtime dependencies &middot; Python stdlib only</span></div>
-      <div class="stat"><strong>3</strong><span>engines: Docker, Podman or a local POSIX shell</span></div>
+      <div class="stat"><strong>8</strong><span>security lint rules (CS001&ndash;CS008) with 0&ndash;100 hygiene score</span></div>
+      <div class="stat"><strong>3</strong><span>DAG export formats: Mermaid, offline HTML, JSON</span></div>
       <div class="stat"><strong>~1.5s</strong><span>replay the failing step from the warm snapshot</span></div>
-      <div class="stat"><strong>100%</strong><span>lossless YAML patch &middot; comments preserved</span></div>
+      <div class="stat"><strong>0</strong><span>runtime dependencies &middot; Python stdlib only</span></div>
     </div>
   </div>
 </header>
@@ -223,7 +233,7 @@ Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">Capabilities</div>
-      <h2>Six things that make local CI debugging fast.</h2>
+      <h2>Eight things that make GitHub Actions faster and safer.</h2>
     </div>
     <div class="grid-3">
       <div class="card">
@@ -255,6 +265,16 @@ Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
         <span class="tag">Safe cleanup</span>
         <h3>Only touches its own images</h3>
         <p>Every snapshot carries <code>LABEL cistep.managed=true</code>, so <code>cistep cache</code> and <code>cistep clean</code> never delete your own Docker images. Every run container is removed in a <code>finally</code> block (<code>docker rm -f</code>).</p>
+      </div>
+      <div class="card">
+        <span class="tag">Security lint</span>
+        <h3>Eight rules, CS001&ndash;CS008</h3>
+        <p>Scans workflows for unpinned actions, untrusted event script injection, <code>pull_request_target</code> head checkout, <code>write-all</code> or missing permissions, secret echo or exfiltration, missing <code>timeout-minutes</code>, self-hosted runners and <code>curl | sh</code>. Returns a 0&ndash;100 hygiene score, grade A+&ndash;F, text, JSON or SARIF 2.1.0, and a <code>--fail-on</code> CI gate.</p>
+      </div>
+      <div class="card">
+        <span class="tag">DAG export</span>
+        <h3>Workflow graph with security overlay</h3>
+        <p><code>cistep graph</code> renders triggers, <code>needs:</code> edges, matrix fan-out and per-job steps as Mermaid <code>flowchart TD</code>, a self-contained offline HTML report with inline findings, or JSON for tooling.</p>
       </div>
     </div>
   </div>
@@ -316,11 +336,48 @@ Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
   </div>
 </section>
 
+<section id="lint-dag">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Security linter &amp; DAG export</div>
+      <h2>Lint the workflow before it runs, then see what depends on what.</h2>
+      <p><code>cistep lint</code> statically scans every workflow for eight GitHub Actions security and supply-chain hazards and scores the repository 0&ndash;100 (grade A+&ndash;F). <code>cistep graph</code> turns the same workflow into a visual DAG with those findings overlaid on every job.</p>
+    </div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rule</th><th>Severity</th><th>What it detects</th></tr></thead>
+      <tbody>
+        <tr><td><code>CS001</code></td><td>HIGH</td><td>Action not pinned to a full 40-character commit SHA</td></tr>
+        <tr><td><code>CS002</code></td><td>CRITICAL</td><td>Untrusted <code>${{ github.event.* }}</code> expression interpolated directly in shell <code>run:</code> (script injection)</td></tr>
+        <tr><td><code>CS003</code></td><td>CRITICAL</td><td>Untrusted PR head checked out under <code>pull_request_target</code> (pwn-request)</td></tr>
+        <tr><td><code>CS004</code></td><td>HIGH</td><td><code>permissions: write-all</code> or no explicit <code>permissions:</code> block</td></tr>
+        <tr><td><code>CS005</code></td><td>CRITICAL</td><td>Potential secret echo, dump or exfiltration in a <code>run:</code> step</td></tr>
+        <tr><td><code>CS006</code></td><td>MEDIUM</td><td>Job missing a <code>timeout-minutes:</code> guard</td></tr>
+        <tr><td><code>CS007</code></td><td>HIGH</td><td>Self-hosted runner targeted by an untrusted pull_request workflow</td></tr>
+        <tr><td><code>CS008</code></td><td>MEDIUM</td><td>Remote script piped directly into a shell (<code>curl | sh</code>, <code>wget | bash</code>)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="grid-2" style="margin-top:22px">
+      <div class="card">
+        <span class="tag">SARIF &amp; CI gate</span>
+        <h3>Code Scanning ready</h3>
+        <p><code>cistep lint --format sarif --fail-on critical &gt; ci.sarif</code> emits SARIF 2.1.0 with all eight rule definitions, maps severities and exits <code>1</code> when the threshold is crossed. Text and JSON output share the same 0&ndash;100 hygiene score and grade.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Workflow DAG</span>
+        <h3>Mermaid, offline HTML or JSON</h3>
+        <p><code>cistep graph ci.yml --format html &gt; dag.html</code> renders triggers, jobs, <code>needs:</code> edges, runner labels, step lists and per-job security findings in one offline HTML file. The same graph is available as Mermaid <code>flowchart TD</code> or JSON.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="commands">
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">CLI</div>
-      <h2>Five commands, zero dependencies.</h2>
+      <h2>Seven commands, zero dependencies.</h2>
     </div>
     <div class="table-wrap">
     <table>
@@ -329,6 +386,8 @@ Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
         <tr><td><code>cistep doctor [--root DIR]</code></td><td>Show version, workspace, config file, detected engine and workflow count.</td></tr>
         <tr><td><code>cistep list [--root DIR]</code></td><td>List workflows, jobs, and numbered steps.</td></tr>
         <tr><td><code>cistep run [WORKFLOW] [--job JOB] [--break-at N] [--engine auto|docker|podman|local] [--no-cache] [--non-interactive] [--json] [--root DIR]</code></td><td>Run and step-debug a workflow job locally. <code>WORKFLOW</code> may be a file path, file name, stem or workflow <code>name:</code>.</td></tr>
+        <tr><td><code>cistep lint [WORKFLOW] [--format text|json|sarif] [--fail-on critical|high|medium|never] [--root DIR]</code></td><td>Static security &amp; supply-chain lint for GitHub Actions (CS001&ndash;CS008) with a 0&ndash;100 hygiene score and SARIF 2.1.0 export.</td></tr>
+        <tr><td><code>cistep graph [WORKFLOW] [--format mermaid|html|json] [--root DIR]</code></td><td>Export a visual workflow DAG with triggers, <code>needs:</code> edges, steps and inline security findings.</td></tr>
         <tr><td><code>cistep cache [--engine ...] [--root DIR]</code></td><td>List cached cistep snapshot images.</td></tr>
         <tr><td><code>cistep clean [--engine ...] [--root DIR]</code></td><td>Remove cistep snapshot images (only those labelled <code>cistep.managed=true</code>).</td></tr>
       </tbody>
@@ -348,6 +407,7 @@ Apply fix to workflow YAML? [a]pply / [k]eep &gt; a
           <li><span class="tick">&#10003;</span><span>Install with <code>pipx install cistep</code> or <code>uvx cistep</code> from PyPI, or <code>python3 -m pip install --no-deps -e .</code> from the repository.</span></li>
           <li><span class="tick">&#10003;</span><span>Run <code>cistep doctor</code> then <code>cistep list</code> to see your workflows, jobs and numbered steps.</span></li>
           <li><span class="tick">&#10003;</span><span>Run <code>cistep run ci.yml --job build</code> and add <code>--break-at 2</code> to pause before step 2.</span></li>
+          <li><span class="tick">&#10003;</span><span>Lint with <code>cistep lint --format sarif</code> (CS001&ndash;CS008) and export the workflow DAG with <code>cistep graph ci.yml --format html</code>.</span></li>
         </ul>
         <div class="hero-actions" style="margin-top:22px">
           <a class="btn btn-primary" href="https://github.com/joe-shenouda/cistep#quick-start" target="_blank" rel="noopener">Read the quick start</a>
@@ -366,12 +426,19 @@ cistep list
 cistep run ci.yml --job build
 cistep run ci.yml --break-at 2
 
+<span class="c"># static security lint (CS001-CS008), SARIF 2.1.0 and DAG export</span>
+cistep lint
+cistep lint --format sarif --fail-on critical &gt; ci.sarif
+cistep graph ci.yml --format html &gt; dag.html
+
 <span class="c"># inspect and remove cistep-owned snapshots</span>
 cistep cache
 cistep clean</div>
     </div>
     <div style="margin-top:38px">
-      <img class="demo" src="demo.gif" alt="cistep listing workflows, diagnosing the engine, running a job and patching a workflow" loading="lazy" width="1280" height="720">
+      <img class="demo" src="screenshot.png" alt="cistep workflow DAG report for a risky PR pipeline showing three jobs, security findings per job and the Mermaid flowchart" loading="lazy" width="1440" height="900">
+      <img class="demo" src="demo.gif?v=2" alt="cistep terminal demo: linting a risky workflow with CS001-CS008, exporting SARIF 2.1.0 and rendering the workflow DAG as Mermaid and offline HTML" loading="lazy" width="960" height="540" style="margin-top:22px">
+    </div>
     </div>
     <div class="grid-2" style="margin-top:38px">
       <div>

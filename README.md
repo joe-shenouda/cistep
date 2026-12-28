@@ -13,7 +13,9 @@ An interactive local step-debugger, per-step Docker/Podman container snapshot ca
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg)](#highlights)
 
-![cistep listing workflows, diagnosing the engine, running a job and patching a workflow](docs/assets/demo.gif)
+![cistep workflow DAG report showing three jobs and CS001-CS008 security findings overlaid per job](docs/assets/screenshot.png)
+
+![cistep terminal demo: CS001-CS008 lint findings, SARIF 2.1.0 export, Mermaid DAG and offline HTML DAG](docs/assets/demo.gif)
 
 </div>
 
